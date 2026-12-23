@@ -73,7 +73,8 @@ function internal_identifier_link($id)
 	$namespace = '';
 	$value = '';
 	
-	if (preg_match('/resource\/ISSN\/(.*)/', $id, $m))
+	// ISSN ids may be issn.org URIs (resource/ISSN/...) or our own (bionames.org/issn/...)
+	if (preg_match('/(?:resource\/ISSN|issn)\/([0-9]{4}-[0-9]{3}[0-9X])/i', $id, $m))
 	{
 		$namespace = 'issn';
 		$value = $m[1];
@@ -84,7 +85,13 @@ function internal_identifier_link($id)
 		$namespace = 'oclc';
 		$value = $m[1];
 	}
-		
+
+	if (preg_match('/isbn\/(\d{9,12}[0-9X])/i', $id, $m))
+	{
+		$namespace = 'isbn';
+		$value = $m[1];
+	}
+
 	switch ($namespace)
 	{
 		case 'issn':
@@ -94,9 +101,13 @@ function internal_identifier_link($id)
 
 		case 'oclc':
 			$link = '?namespace=oclc&id=' . $value ;	
-			$link = 'oclc/' . $value ;			
+			$link = 'oclc/' . $value ;
 			break;
-						
+
+		case 'isbn':
+			$link = 'isbn/' . $value ;
+			break;
+
 		default:
 			break;
 	}
@@ -840,8 +851,6 @@ function display_entity_details($doc)
 				{			
 					$ns_id = id_to_key_value($link_id);
 					
-					echo $link_id;
-					
 					echo '<div>';
 					echo '<p>Is part of ';
 					//echo '<a href="?id=' . $ns_id[1] . '&namespace=' . $ns_id[0] . '">';
@@ -1391,14 +1400,17 @@ function display_container_list($letter = '')
 		foreach ($doc->dataFeedElement as $container)
 		{
 			echo '<li>';
-			if (isset($container->item->id))
+
+			$link = isset($container->item->id) ? internal_identifier_link($container->item->id) : '';
+
+			if ($link != '')
 			{
-				echo '<a href="' . internal_identifier_link($container->item->id) . '">';
+				echo '<a href="' . $link . '">';
 			}
 
 			echo $container->item->name;
 
-			if (isset($container->item->id))
+			if ($link != '')
 			{
 				echo '</a>';
 			}
